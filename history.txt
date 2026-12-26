@@ -1,1 +1,2 @@
 Ranger Station Protocol
+Laundromat Protocol
