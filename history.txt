@@ -14,3 +14,4 @@ Midnight Petrol Protocol
 Lighthouse Fog Protocol
 Fogbound Lighthouse Protocol
 Tower Keeper Protocol
+Midnight Wash Cycle
