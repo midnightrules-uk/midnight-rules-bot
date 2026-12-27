@@ -13,3 +13,4 @@ Midnight Switchboard
 Midnight Petrol Protocol
 Lighthouse Fog Protocol
 Fogbound Lighthouse Protocol
+Tower Keeper Protocol
