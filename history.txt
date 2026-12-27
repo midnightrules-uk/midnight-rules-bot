@@ -11,3 +11,4 @@ Midnight Mall Custodian
 Alpine Shelter Protocols
 Midnight Switchboard
 Midnight Petrol Protocol
+Lighthouse Fog Protocol
