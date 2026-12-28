@@ -1,4 +1,5 @@
 import os, json, time, random, asyncio, urllib.parse, requests, edge_tts
+from gtts import gTTS
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from moviepy import ImageClip, AudioFileClip, CompositeVideoClip, CompositeAudioClip, concatenate_videoclips, afx
 from googleapiclient.discovery import build
@@ -7,8 +8,15 @@ from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from story import load_evolution, save_evolution, evolve_if_needed, generate_story
 
-VOICES = {"narrator": ("en-US-AndrewNeural", "+8%", "+0Hz"), "main_char": ("en-US-BrianNeural", "+10%", "+2Hz"), "other_char": ("en-US-AvaNeural", "+8%", "+2Hz")}
-SCOPES = ["https://www." + "googleapis" + ".com/auth/youtube.upload", "https://www." + "googleapis" + ".com/auth/youtube.readonly"]
+VOICES = {
+    "narrator": ("en-US-AndrewNeural", "+8%", "+0Hz"),
+    "main_char": ("en-US-BrianNeural", "+10%", "+2Hz"),
+    "other_char": ("en-US-AvaNeural", "+8%", "+2Hz")
+}
+SCOPES = [
+    "https://www." + "googleapis" + ".com/auth/youtube.upload",
+    "https://www." + "googleapis" + ".com/auth/youtube.readonly"
+]
 RAIN_FILE = "rain.mp3"
 
 def get_youtube_service():
@@ -18,7 +26,12 @@ def get_youtube_service():
     return build("youtube", "v3", credentials=creds)
 
 def make_fallback(out_path, idx, speaker):
-    palettes = [((35, 95, 210), (110, 55, 220)), ((25, 145, 175), (35, 75, 185)), ((145, 65, 210), (45, 115, 230)), ((40, 130, 220), (220, 125, 45))]
+    palettes = [
+        ((35, 95, 210), (110, 55, 220)),
+        ((25, 145, 175), (35, 75, 185)),
+        ((145, 65, 210), (45, 115, 230)),
+        ((40, 130, 220), (220, 125, 45))
+    ]
     c1, c2 = palettes[idx % 4]
     img = Image.new("RGB", (1080, 1920), c1)
     draw = ImageDraw.Draw(img)
@@ -48,9 +61,20 @@ def fetch_image(prompt, out_path, idx, speaker):
             time.sleep(3)
     make_fallback(out_path, idx, speaker)
 
-async def make_tts(text, speaker, out_path):
+async def _edge_save(text, speaker, out_path):
     v, r, p = VOICES.get(speaker, VOICES["narrator"])
     await edge_tts.Communicate(text, v, rate=r, pitch=p).save(out_path)
+
+def make_tts(text, speaker, out_path):
+    for attempt in range(3):
+        try:
+            asyncio.run(_edge_save(text, speaker, out_path))
+            if os.path.exists(out_path) and os.path.getsize(out_path) > 500:
+                return
+        except Exception:
+            time.sleep(3 + attempt * 2)
+    tld = "co.uk" if speaker == "other_char" else ("ca" if speaker == "main_char" else "com")
+    gTTS(text=text, lang="en", tld=tld).save(out_path)
 
 def make_caption(text, speaker, out_path):
     img = Image.new("RGBA", (1080, 520), (0, 0, 0, 0))
@@ -85,7 +109,7 @@ def build_video(story, style, video_path):
         sp, line = s.get("speaker", "narrator"), s.get("line", "")
         fetch_image(f"{style}, {s.get('visual', '3D Roblox scene')}, vertical 9:16", ip, idx, sp)
         time.sleep(2)
-        asyncio.run(make_tts(line, sp, ap))
+        make_tts(line, sp, ap)
         make_caption(line, sp, cp)
         aud = AudioFileClip(ap)
         dur = aud.duration + 0.12
@@ -98,9 +122,11 @@ def build_video(story, style, video_path):
         final = final.with_audio(CompositeAudioClip([final.audio, rain]))
     final.write_videofile(video_path, fps=24, codec="libx264", audio_codec="aac", logger=None)
     final.close()
-    for c in clips: c.close()
+    for c in clips:
+        c.close()
     for f in temps:
-        if os.path.exists(f): os.remove(f)
+        if os.path.exists(f):
+            os.remove(f)
 
 if __name__ == "__main__":
     yt = get_youtube_service()
@@ -109,7 +135,19 @@ if __name__ == "__main__":
     story = generate_story(niche)
     build_video(story, niche["style"], "final_short.mp4")
     clean_title = f"{story['title'][:88]} #shorts"
-    body = {"snippet": {"title": clean_title, "description": f"Did you see that ending coming? #shorts #roblox #storytime", "tags": ["shorts", "roblox", "storytime", "plottwist"], "categoryId": "24"}, "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}}
+    body = {
+        "snippet": {
+            "title": clean_title,
+            "description": "Did you see that ending coming? #shorts #roblox #storytime",
+            "tags": ["shorts", "roblox", "storytime", "plottwist"],
+            "categoryId": "24"
+        },
+        "status": {
+            "privacyStatus": "public",
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": True
+        }
+    }
     res = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload("final_short.mp4", chunksize=-1, resumable=True, mimetype="video/mp4")).execute()
     evo["videos"].append({"id": res["id"], "niche": niche["name"], "title": story["title"]})
     save_evolution(evo)
