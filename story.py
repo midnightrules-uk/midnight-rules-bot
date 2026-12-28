@@ -5,12 +5,36 @@ EVOLUTION_FILE = "evolution.json"
 ROUND_SIZE = 50
 
 DEFAULT_NICHES = [
-    {"name": "Friends Cabin Rules Twist", "genre": "a suspenseful story where four friends stay at a forest cabin, find 2 strange rules, one friend breaks a rule, and a shocking twist happens", "style": "3D Roblox game screenshot, group of four expressive blocky teenage friends in winter jackets inside wooden cabin, dramatic lantern lighting, high detail 3D render"},
-    {"name": "School Exam Heist Plot Twist", "genre": "a clever high school story where three friends try to pull off a funny prank or secret mission during school, someone makes a mistake, and a huge plot twist happens", "style": "3D Roblox high school game screenshot, three expressive blocky teenage friends whispering at desks in bright classroom, clean colorful 3D render"},
-    {"name": "Secret Gaming Glitch Adventure", "genre": "an exciting gaming story where three friends discover a hidden glitched room in a game, ignore the warning sign, and get pulled into an epic surprise", "style": "3D Roblox adventure game screenshot, three blocky gamer friends exploring glowing neon secret portal room, vibrant 3D render"},
-    {"name": "Late Night Diner Mystery", "genre": "a mysterious night-shift story where two friends working at a 24-hour diner follow strange instructions from a stranger and uncover a shocking secret", "style": "3D Roblox Brookhaven style game screenshot, two blocky teenage friends in diner uniforms behind counter at night, glowing neon signs, high detail 3D render"},
-    {"name": "Sci-Fi 5-Minute Time Loop", "genre": "a mind-bending sci-fi story where two friends get stuck repeating the exact same 5 minutes and have to outsmart the loop before time runs out", "style": "3D Roblox futuristic city screenshot, two blocky friends looking at glowing holographic clock in neon street, crisp 3D render"},
-    {"name": "Abandoned Mall Security Shift", "genre": "a tense adventure where three friends explore a closed 1990s shopping mall after hours, split up against the rules, and face an unexpected twist", "style": "3D Roblox adventure game screenshot, three blocky friends holding flashlights near mall escalators at night, moody neon lighting, sharp 3D render"}
+    {
+        "name": "Friends Cabin Rules Horror",
+        "mood": "horror",
+        "genre": "a creepy story where four friends stay at a forest cabin, find 2 strict rules, one friend breaks a rule, and a scary twist happens",
+        "style": "3D Roblox horror game art, expressive blocky teen characters"
+    },
+    {
+        "name": "Late Night Diner Rules Horror",
+        "mood": "horror",
+        "genre": "a spooky night-shift story where two friends working at a 24-hour diner ignore a warning rule and face a creepy stranger",
+        "style": "3D Roblox Brookhaven night scene, expressive blocky teen characters"
+    },
+    {
+        "name": "School Exam Plot Twist",
+        "mood": "upbeat",
+        "genre": "a funny and clever high school story where three friends try a secret plan during class and get hit with a huge plot twist",
+        "style": "bright colorful 3D Roblox high school scene, expressive blocky teen characters"
+    },
+    {
+        "name": "Secret Gaming Glitch Adventure",
+        "mood": "upbeat",
+        "genre": "an exciting gaming story where three friends find a hidden glitched portal in a game and discover an epic secret world",
+        "style": "vibrant neon 3D Roblox adventure game art, blocky gamer friends"
+    },
+    {
+        "name": "Sci-Fi 5-Minute Time Loop",
+        "mood": "upbeat",
+        "genre": "a fast-paced sci-fi story where two friends get stuck repeating the same 5 minutes and outsmart the loop",
+        "style": "colorful 3D Roblox futuristic city scene, blocky teen friends"
+    }
 ]
 
 def load_evolution():
@@ -39,11 +63,12 @@ def evolve_if_needed(youtube, evo):
     winners = ranked[:2]
     mutated = [
         {
-            "name": f"{winners[i%2]['name']} Gen{evo['round']+1}-{i+1}",
-            "genre": winners[i%2]["genre"] + " with an even bigger unexpected twist ending",
+            "name": f"{winners[i%2]['name']} V{evo['round']+1}-{i+1}",
+            "mood": winners[i%2].get("mood", "upbeat"),
+            "genre": winners[i%2]["genre"] + " with an even bigger twist ending",
             "style": winners[i%2]["style"]
         }
-        for i in range(4)
+        for i in range(3)
     ]
     evo["round"] += 1
     evo["niches"] = winners + mutated
@@ -53,21 +78,16 @@ def evolve_if_needed(youtube, evo):
 def generate_story(niche):
     past = open(HISTORY_FILE, "r", encoding="utf-8").read()[-2000:] if os.path.exists(HISTORY_FILE) else ""
     prompt = (
-        f"Write a viral 6-scene YouTube Short story in this genre: {niche['genre']}. "
-        "One clear narrator tells the whole story smoothly from start to finish. "
-        "Scene 1 introduces the group of friends and setting. "
-        "Scene 2 introduces the rule, challenge, or mystery. "
-        "Scene 3 shows one friend breaking the rule or making a bold move. "
-        "Scenes 4 and 5 show the escalating action happening to the group. "
-        "Scene 6 delivers a shocking plot twist ending. "
-        f"Do NOT repeat any of these past story titles: {past}\n"
+        f"Write a tight, engaging 5-scene YouTube Short story in this genre: {niche['genre']}. "
+        "Keep every sentence connected to one clear story from start to finish. "
+        "For each scene, write a super literal 8-word 'visual' describing the exact object/action in that sentence so the picture matches the words 100%. "
+        f"Do NOT repeat past titles: {past}\n"
         'Return ONLY valid JSON: {"title": "Catchy title under 55 chars", "scenes": ['
-        '{"narration": "Hook introducing the friends and location (14 words max).", "visual": "group of friends arriving at location looking excited or curious"},'
-        '{"narration": "The rule, challenge, or mystery they discover (14 words max).", "visual": "friends gathered around looking at a note or glowing object"},'
-        '{"narration": "One friend ignores the warning and acts anyway (14 words max).", "visual": "one reckless friend pushing open a door while friends react"},'
-        '{"narration": "Immediately something unexpected happens (14 words max).", "visual": "group of friends gasping in shock at dramatic event"},'
-        '{"narration": "Tension peaks as they try to handle it (14 words max).", "visual": "friends rushing together looking back in urgency"},'
-        '{"narration": "Shocking final plot twist ending (14 words max).", "visual": "dramatic close up of friends reacting to final reveal"}'
+        '{"narration": "Hook introducing the friends and place (13 words max).", "visual": "three blocky teen friends standing outside wooden cabin"},'
+        '{"narration": "The rule, challenge, or mystery they find (13 words max).", "visual": "blocky teen holding yellow warning paper note"},'
+        '{"narration": "One friend ignores it and does the exact forbidden action (13 words max).", "visual": "blocky boy opening glowing red basement door"},'
+        '{"narration": "The immediate consequence hits the group (13 words max).", "visual": "blocky friends looking shocked at giant glowing portal"},'
+        '{"narration": "Shocking final plot twist ending (13 words max).", "visual": "close up of shocked blocky teen face in dramatic light"}'
         ']}'
     )
     text_url = "https://text." + "pollinations" + ".ai/"
@@ -76,7 +96,7 @@ def generate_story(niche):
             resp = requests.post(text_url, json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "jsonMode": True}, timeout=60)
             raw = resp.text.strip().replace("```json", "").replace("```", "").strip()
             data = json.loads(raw)
-            if "title" in data and len(data.get("scenes", [])) >= 5:
+            if "title" in data and len(data.get("scenes", [])) >= 4:
                 with open(HISTORY_FILE, "a", encoding="utf-8") as f:
                     f.write(data["title"] + "\n")
                 return data
@@ -88,11 +108,10 @@ def generate_story(niche):
     return {
         "title": fallback_title,
         "scenes": [
-            {"narration": "Jake and Maya took the 2 AM shift at an empty roadside diner.", "visual": "two teenage friends in diner uniforms standing behind counter at night"},
-            {"narration": "Their boss left one rule: never serve anyone wearing a red coat.", "visual": "two friends reading a yellow sticky note taped to cash register"},
-            {"narration": "At 3 AM, a tall man in red walked in, and Jake poured him coffee.", "visual": "teenage boy pouring coffee for tall mysterious man in red coat while friend shakes head"},
-            {"narration": "The man smiled too wide and whispered: You weren't supposed to see me.", "visual": "creepy smiling man in red coat leaning over counter as two friends freeze in fear"},
-            {"narration": "Every light in the diner shattered and the front doors locked shut.", "visual": "two terrified friends ducking behind diner counter in dark red emergency light"},
-            {"narration": "When morning came, the boss found two new red coats hanging by the door.", "visual": "shocked diner manager staring at two red coats hanging on hooks"}
+            {"narration": "Jake and Maya took the 2 AM shift at an empty roadside diner.", "visual": "two blocky teen friends behind neon diner counter at night"},
+            {"narration": "Their boss left one rule: never serve anyone wearing a red coat.", "visual": "yellow sticky note taped to diner cash register"},
+            {"narration": "At 3 AM, a tall man in red walked in, and Jake poured him coffee.", "visual": "blocky boy pouring coffee for tall figure in red coat"},
+            {"narration": "Every light shattered and the front doors slammed locked by themselves.", "visual": "two blocky friends ducking behind counter under red lights"},
+            {"narration": "By morning, two brand new red coats were hanging by the door.", "visual": "two red coats hanging on hooks inside empty diner"}
         ]
     }
