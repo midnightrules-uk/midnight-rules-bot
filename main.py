@@ -14,18 +14,47 @@ from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 
 # ================= SETTINGS =================
-VOICE = "en-US-ChristopherNeural"
-SCOPES = ["https://www." + "googleapis" + ".com/auth/youtube.upload"]
+VOICES = {
+    "narrator": ("en-US-AndrewNeural", "+8%", "+0Hz"),
+    "main_char": ("en-US-BrianNeural", "+10%", "+2Hz"),
+    "other_char": ("en-US-AvaNeural", "+8%", "+2Hz")
+}
+SCOPES = [
+    "https://www." + "googleapis" + ".com/auth/youtube.upload",
+    "https://www." + "googleapis" + ".com/auth/youtube.readonly"
+]
 HISTORY_FILE = "history.txt"
+EVOLUTION_FILE = "evolution.json"
 RAIN_FILE = "rain.mp3"
+ROUND_SIZE = 50
 # ============================================
 
-LOCATIONS = [
-    "a 24-hour laundromat at 3 AM", "an isolated pine forest fire lookout tower",
-    "the last night bus route in London", "an underground subway station after midnight",
-    "a roadside petrol station in the middle of nowhere", "an empty 1990s shopping mall security shift",
-    "a lighthouse on a foggy cliff", "a secluded cabin in the Scottish Highlands",
-    "an abandoned hospital basement", "a snowy mountain ranger station"
+DEFAULT_NICHES = [
+    {
+        "name": "Roblox School Plot Twist",
+        "genre": "a funny or shocking high school story with an unexpected plot twist ending",
+        "style": "3D Roblox high school game screenshot, expressive blocky student and teacher avatars, bright colorful cinematic lighting"
+    },
+    {
+        "name": "Roblox Gaming Glitch Mystery",
+        "genre": "a mysterious gaming story where a player discovers a secret hidden room or rare glitch",
+        "style": "3D Roblox adventure game screenshot, blocky gamer character exploring glowing secret portal room, vibrant neon lighting"
+    },
+    {
+        "name": "Roblox Sci-Fi Time Loop",
+        "genre": "a mind-bending sci-fi story about repeating the same 5 minutes and solving how to escape",
+        "style": "3D Roblox futuristic city screenshot, blocky character looking at glowing holographic clock, dramatic sci-fi lighting"
+    },
+    {
+        "name": "Roblox Detective Whodunit",
+        "genre": "a clever mini-mystery where a character notices one tiny clue that exposes a liar",
+        "style": "3D Roblox Brookhaven mansion screenshot, two blocky characters talking with dramatic spotlight, sharp colorful 3D render"
+    },
+    {
+        "name": "Roblox Survival Adventure",
+        "genre": "a tense survival story about getting stranded in nature or an elevator and outsmarting the problem",
+        "style": "3D Roblox mountain adventure screenshot, blocky hiker characters in dramatic weather, vivid cinematic lighting"
+    }
 ]
 
 def get_youtube_service():
@@ -35,22 +64,63 @@ def get_youtube_service():
         creds.refresh(Request())
     return build("youtube", "v3", credentials=creds)
 
-def generate_story():
+def load_evolution():
+    if os.path.exists(EVOLUTION_FILE):
+        with open(EVOLUTION_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"round": 1, "niches": DEFAULT_NICHES, "videos": []}
+
+def save_evolution(evo):
+    with open(EVOLUTION_FILE, "w", encoding="utf-8") as f:
+        json.dump(evo, f, indent=2)
+
+def evolve_if_needed(youtube, evo):
+    if len(evo["videos"]) < ROUND_SIZE:
+        return evo
+    ids = [v["id"] for v in evo["videos"][-ROUND_SIZE:]]
+    views_map = {}
+    for i in range(0, len(ids), 50):
+        res = youtube.videos().list(part="statistics", id=",".join(ids[i:i+50])).execute()
+        for item in res.get("items", []):
+            views_map[item["id"]] = int(item["statistics"].get("viewCount", 0))
+    scores = {}
+    for v in evo["videos"][-ROUND_SIZE:]:
+        scores.setdefault(v["niche"], []).append(views_map.get(v["id"], 0))
+    ranked = sorted(evo["niches"], key=lambda n: sum(scores.get(n["name"], [0])) / max(len(scores.get(n["name"], [1])), 1), reverse=True)
+    winners = ranked[:2]
+    mutated = []
+    for idx in range(3):
+        base = winners[idx % len(winners)]
+        mutated.append({
+            "name": f"{base['name']} V{evo['round']+1}-{idx+1}",
+            "genre": base["genre"] + " with an even bigger surprise twist at the end",
+            "style": base["style"]
+        })
+    evo["round"] += 1
+    evo["niches"] = winners + mutated
+    evo["videos"] = []
+    return evo
+
+def generate_story(niche):
     past = ""
     if os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, "r", encoding="utf-8") as f:
             past = f.read()[-1500:]
-    place = random.choice(LOCATIONS)
-    prompt = f"""Write a short, creepy 'Survival Rules' horror story set in {place} featuring distinct characters.
+    prompt = f"""Write an engaging 8-scene YouTube Short story in this genre: {niche['genre']}.
+Include dialogue between characters (speaker must be 'narrator', 'main_char', or 'other_char').
 Do NOT repeat any of these past titles: {past}
-Return ONLY valid JSON with no markdown or extra text, using this exact format:
+Return ONLY valid JSON with no markdown or extra text:
 {{
   "title": "Catchy short title under 55 chars",
   "scenes": [
-    {{"narration": "Hook sentence introducing your shift and Rule 1 (14 words max).", "image_prompt": "3D Roblox horror game character in security uniform looking terrified inside {place}, dramatic cinematic lighting, vertical"}},
-    {{"narration": "Rule 2 warning about the stranger at 2 AM (14 words max).", "image_prompt": "3D Roblox horror game character with pale face and glowing white eyes tapping on glass window at night, creepy atmosphere"}},
-    {{"narration": "Rule 3 warning what happens if you answer them (14 words max).", "image_prompt": "3D Roblox horror game character hiding behind counter with flashlight while tall shadow monster stands in doorway, dramatic lighting"}},
-    {{"narration": "Creepy twist ending sentence (14 words max).", "image_prompt": "3D Roblox horror game character looking back over shoulder in horror at smiling entity in dark hallway, cinematic"}}
+    {{"speaker": "narrator", "line": "Strong hook sentence (12 words max).", "visual": "character in dramatic opening scene"}},
+    {{"speaker": "main_char", "line": "Character reacts or notices something unusual (12 words max).", "visual": "character looking surprised at discovery"}},
+    {{"speaker": "other_char", "line": "Second character replies or challenges them (12 words max).", "visual": "second character talking with expressive pose"}},
+    {{"speaker": "narrator", "line": "The problem escalates quickly (12 words max).", "visual": "both characters in tense moment"}},
+    {{"speaker": "main_char", "line": "Main character spots a clever clue or idea (12 words max).", "visual": "close up of character having realization"}},
+    {{"speaker": "other_char", "line": "Second character tries to stop or question them (12 words max).", "visual": "dramatic confrontation between characters"}},
+    {{"speaker": "narrator", "line": "The big reveal happens (12 words max).", "visual": "shocking twist moment wide shot"}},
+    {{"speaker": "main_char", "line": "Punchy final twist line (12 words max).", "visual": "character smirking or shocked at final outcome"}}
   ]
 }}"""
     text_url = "https://text." + "pollinations" + ".ai/"
@@ -58,18 +128,14 @@ Return ONLY valid JSON with no markdown or extra text, using this exact format:
         try:
             resp = requests.post(
                 text_url,
-                json={
-                    "messages": [{"role": "user", "content": prompt}],
-                    "model": "openai",
-                    "jsonMode": True
-                },
+                json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "jsonMode": True},
                 timeout=60
             )
             raw = resp.text.strip()
             if "```" in raw:
                 raw = raw.split("```")[1].replace("json", "", 1).strip()
             data = json.loads(raw)
-            if "title" in data and "scenes" in data:
+            if "title" in data and len(data.get("scenes", [])) >= 6:
                 with open(HISTORY_FILE, "a", encoding="utf-8") as f:
                     f.write(data["title"] + "\n")
                 return data
@@ -77,125 +143,50 @@ Return ONLY valid JSON with no markdown or extra text, using this exact format:
             time.sleep(2)
 
     return {
-        "title": f"3 Rules For Surviving {place[:30]}",
+        "title": "The Exam Answer Nobody Was Supposed To See",
         "scenes": [
-            {"narration": f"If you work the night shift at {place}, memorize these three rules.", "image_prompt": f"3D Roblox horror game character in uniform looking nervous inside {place}, dramatic lighting"},
-            {"narration": "Rule one: if a tall smiling man knocks at 2 AM, never look up.", "image_prompt": "3D Roblox horror game character with wide smile tapping on glass door at night, eerie lighting"},
-            {"narration": "Rule two: if the lights flicker red, hide under the desk immediately.", "image_prompt": "3D Roblox horror game character hiding under desk in red emergency light while shadow figure walks past"},
-            {"narration": "Rule three: the person checking on you at 5 AM is not your boss.", "image_prompt": "3D Roblox horror game character staring in shock at doppelganger in hallway, cinematic horror"}
+            {"speaker": "narrator", "line": "During final exams, Jake noticed his teacher drop a folded note.", "visual": "blocky student at school desk looking at folded paper on floor"},
+            {"speaker": "main_char", "line": "Wait a second... this isn't an answer key, it's a warning!", "visual": "blocky student holding note with wide shocked eyes"},
+            {"speaker": "other_char", "line": "Put that paper down right now, Jake!", "visual": "strict blocky teacher walking down classroom aisle"},
+            {"speaker": "narrator", "line": "The note said: Whoever finishes first gets locked in detention.", "visual": "close up of blocky student looking nervously at clock"},
+            {"speaker": "main_char", "line": "Hey Maya, slow down! Don't hand your test in yet!", "visual": "blocky student whispering across desk to classmate"},
+            {"speaker": "other_char", "line": "Too late, I'm already walking up to the front desk!", "visual": "blocky girl walking toward teacher desk with test paper"},
+            {"speaker": "narrator", "line": "The second she handed it in, the teacher smiled.", "visual": "blocky teacher smiling while holding golden envelope"},
+            {"speaker": "main_char", "line": "Wait... the note was fake so everyone else would stall!", "visual": "shocked blocky student watching classmate win prize"}
         ]
     }
 
-def fetch_image(prompt, out_path):
-    encoded = urllib.parse.quote(prompt)
-    base_url = "https://image." + "pollinations" + ".ai/prompt/"
-    url = f"{base_url}{encoded}?width=1080&height=1920&nologo=true&seed={random.randint(1,99999)}"
-    for _ in range(3):
-        try:
-            r = requests.get(url, timeout=60)
-            if r.status_code == 200 and len(r.content) > 5000:
-                with open(out_path, "wb") as f:
-                    f.write(r.content)
-                return
-        except Exception:
-            time.sleep(2)
-    img = Image.new("RGB", (1080, 1920), (18, 22, 32))
+def make_stylized_fallback(out_path, scene_idx, speaker):
+    palettes = [
+        ((25, 45, 95), (95, 35, 85)),
+        ((20, 75, 85), (25, 35, 75)),
+        ((75, 35, 90), (20, 50, 95)),
+        ((30, 65, 95), (90, 55, 25))
+    ]
+    c1, c2 = palettes[scene_idx % len(palettes)]
+    img = Image.new("RGB", (1080, 1920), c1)
     draw = ImageDraw.Draw(img)
-    for _ in range(4000):
-        x, y = random.randint(0, 1079), random.randint(0, 1919)
-        v = random.randint(20, 55)
-        draw.point((x, y), fill=(v, v + 5, v + 15))
+    for y in range(1920):
+        ratio = y / 1920
+        r = int(c1[0] * (1 - ratio) + c2[0] * ratio)
+        g = int(c1[1] * (1 - ratio) + c2[1] * ratio)
+        b = int(c1[2] * (1 - ratio) + c2[2] * ratio)
+        draw.line([(0, y), (1080, y)], fill=(r, g, b))
+    outline_color = (255, 110, 180) if speaker == "other_char" else ((100, 210, 255) if speaker == "main_char" else (255, 230, 0))
+    draw.rounded_rectangle([390, 500, 690, 780], radius=45, fill=(22, 26, 40), outline=outline_color, width=8)
+    draw.rectangle([330, 800, 750, 1300], fill=(18, 22, 35), outline=(255, 255, 255), width=5)
+    draw.ellipse([455, 600, 505, 645], fill=(255, 255, 255))
+    draw.ellipse([575, 600, 625, 645], fill=(255, 255, 255))
     img.filter(ImageFilter.GaussianBlur(1)).save(out_path)
 
-async def make_tts(text, out_path):
-    communicate = edge_tts.Communicate(text, VOICE, rate="+8%")
-    await communicate.save(out_path)
-
-def make_caption_image(text, out_path):
-    img = Image.new("RGBA", (1080, 500), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 76)
-    except Exception:
-        font = ImageFont.load_default()
-    words = text.upper().split()
-    lines, line = [], []
-    for w in words:
-        if len(" ".join(line + [w])) <= 16:
-            line.append(w)
-        else:
-            lines.append(" ".join(line))
-            line = [w]
-    if line:
-        lines.append(" ".join(line))
-    y = 30
-    for l in lines:
-        bbox = draw.textbbox((0, 0), l, font=font)
-        x = (1080 - (bbox[2] - bbox[0])) // 2
-        draw.text((x, y), l, font=font, fill="#FFE600" if "RULE" in l else "white", stroke_width=7, stroke_fill="black")
-        y += 92
-    img.save(out_path)
-
-def build_video(story, video_path):
-    clips = []
-    temp_files = []
-    for idx, scene in enumerate(story["scenes"]):
-        img_p = f"temp_img_{idx}.jpg"
-        aud_p = f"temp_aud_{idx}.mp3"
-        cap_p = f"temp_cap_{idx}.png"
-        temp_files.extend([img_p, aud_p, cap_p])
-
-        fetch_image(scene["image_prompt"], img_p)
-        asyncio.run(make_tts(scene["narration"], aud_p))
-        make_caption_image(scene["narration"], cap_p)
-
-        audio = AudioFileClip(aud_p)
-        dur = audio.duration + 0.2
-        bg = ImageClip(img_p).resized((1080, 1920)).with_duration(dur)
-        bg = bg.resized(lambda t: 1.0 + 0.08 * (t / dur))
-        cap = ImageClip(cap_p).with_duration(dur).with_position(("center", 1180))
-
-        comp = CompositeVideoClip([bg, cap], size=(1080, 1920)).with_audio(audio)
-        clips.append(comp)
-
-    final_video = concatenate_videoclips(clips, method="compose")
-    if os.path.exists(RAIN_FILE):
-        rain = AudioFileClip(RAIN_FILE).with_effects([afx.AudioLoop(duration=final_video.duration), afx.MultiplyVolume(0.15)])
-        final_audio = CompositeAudioClip([final_video.audio, rain])
-        final_video = final_video.with_audio(final_audio)
-
-    final_video.write_videofile(video_path, fps=24, codec="libx264", audio_codec="aac", logger=None)
-    final_video.close()
-    for c in clips:
-        c.close()
-    for f in temp_files:
-        if os.path.exists(f):
-            os.remove(f)
-
-def upload_video(youtube, video_path, title):
-    clean_title = f"{title[:88]} #shorts"
-    body = {
-        "snippet": {
-            "title": clean_title,
-            "description": "Which rule would you break first? #shorts #robloxhorror #scarystories #horror #rules",
-            "tags": ["shorts", "roblox", "horror", "scary", "rules", "creepy"],
-            "categoryId": "24"
-        },
-        "status": {
-            "privacyStatus": "public",
-            "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": True
-        }
-    }
-    media = MediaFileUpload(video_path, chunksize=-1, resumable=True, mimetype="video/mp4")
-    res = youtube.videos().insert(part="snippet,status", body=body, media_body=media).execute()
-    print(f"Uploaded successfully! Video ID: {res['id']} | Title: {clean_title}")
-
-if __name__ == "__main__":
-    print("Running Midnight Rules Cloud AutoShorts...")
-    youtube = get_youtube_service()
-    story = generate_story()
-    print(f"Building video: {story['title']}")
-    build_video(story, "final_short.mp4")
-    print("Uploading to YouTube...")
-    upload_video(youtube, "final_short.mp4", story["title"])
+def fetch_image(prompt, out_path, scene_idx, speaker):
+    encoded = urllib.parse.quote(prompt)
+    base_url = "https://image." + "pollinations" + ".ai/prompt/"
+    for model in ["flux", "turbo", "flux"]:
+        url = f"{base_url}{encoded}?width=768&height=1344&model={model}&nologo=true&seed={random.randint(1,999999)}"
+        try:
+            r = requests.get(url, timeout=45)
+            if r.status_code == 200 and len(r.content) > 8000:
+                with open(out_path, "wb") as f:
+                    f.write(r.content)
+                img = Image.open(out_path).convert("RGB").resize((1080, 1920))
