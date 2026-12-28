@@ -1,0 +1,37 @@
+{
+  "round": 1,
+  "niches": [
+    {
+      "name": "Roblox School Plot Twist",
+      "genre": "a funny or shocking high school story with an unexpected plot twist ending",
+      "style": "bright colorful 3D Roblox high school game screenshot, expressive blocky student and teacher avatars, vibrant daytime lighting"
+    },
+    {
+      "name": "Roblox Gaming Glitch Mystery",
+      "genre": "a cool gaming story where a player discovers a secret hidden room or rare Easter egg",
+      "style": "bright colorful 3D Roblox adventure game screenshot, blocky gamer avatar exploring glowing secret treasure room, vibrant neon lighting"
+    },
+    {
+      "name": "Roblox Sci-Fi Time Loop",
+      "genre": "a clever sci-fi story about repeating the same 5 minutes and figuring out how to escape",
+      "style": "bright colorful 3D Roblox futuristic city screenshot, blocky avatar looking at glowing holographic clock, crisp sci-fi lighting"
+    },
+    {
+      "name": "Roblox Detective Whodunit",
+      "genre": "a clever mini-mystery where a character notices one tiny clue that exposes a liar",
+      "style": "bright colorful 3D Roblox Brookhaven mansion screenshot, two blocky avatars talking in sunny living room, sharp 3D game render"
+    },
+    {
+      "name": "Roblox Survival Adventure",
+      "genre": "an exciting survival adventure about getting stranded in nature or an elevator and outsmarting the problem",
+      "style": "bright colorful 3D Roblox mountain adventure screenshot, blocky hiker avatars in dramatic weather, vivid cinematic game render"
+    }
+  ],
+  "videos": [
+    {
+      "id": "TKu3IoecE8Q",
+      "niche": "Roblox Gaming Glitch Mystery",
+      "title": "Code Cracker's Secret Cache"
+    }
+  ]
+}
