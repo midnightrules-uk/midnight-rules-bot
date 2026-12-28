@@ -8,32 +8,32 @@ DEFAULT_NICHES = [
     {
         "name": "Friends Cabin Rules Horror",
         "mood": "horror",
-        "genre": "a creepy story where four friends stay at a forest cabin, find 2 strict rules, one friend breaks a rule, and a scary twist happens",
-        "style": "3D Roblox horror game art, expressive blocky teen characters"
+        "genre": "four friends staying at a forest cabin who find a strict warning note, one friend ignores it, and something terrifying happens",
+        "style": "3D Roblox horror game screenshot, expressive blocky teen characters, dramatic lantern lighting"
     },
     {
-        "name": "Late Night Diner Rules Horror",
+        "name": "Late Night Diner Shift Horror",
         "mood": "horror",
-        "genre": "a spooky night-shift story where two friends working at a 24-hour diner ignore a warning rule and face a creepy stranger",
-        "style": "3D Roblox Brookhaven night scene, expressive blocky teen characters"
+        "genre": "two teen friends working the 2 AM shift at a roadside diner when a mysterious stranger tests their rules",
+        "style": "3D Roblox Brookhaven night scene, expressive blocky teen characters in diner uniforms, neon lighting"
     },
     {
         "name": "School Exam Plot Twist",
         "mood": "upbeat",
-        "genre": "a funny and clever high school story where three friends try a secret plan during class and get hit with a huge plot twist",
-        "style": "bright colorful 3D Roblox high school scene, expressive blocky teen characters"
+        "genre": "three high school friends trying to pull off a clever secret plan during class that ends with a massive plot twist",
+        "style": "bright colorful 3D Roblox high school classroom screenshot, expressive blocky teen avatars"
     },
     {
         "name": "Secret Gaming Glitch Adventure",
         "mood": "upbeat",
-        "genre": "an exciting gaming story where three friends find a hidden glitched portal in a game and discover an epic secret world",
-        "style": "vibrant neon 3D Roblox adventure game art, blocky gamer friends"
+        "genre": "three gamer friends who find a hidden glitched portal inside a game and discover a shocking secret",
+        "style": "vibrant neon 3D Roblox adventure game screenshot, expressive blocky gamer avatars"
     },
     {
         "name": "Sci-Fi 5-Minute Time Loop",
         "mood": "upbeat",
-        "genre": "a fast-paced sci-fi story where two friends get stuck repeating the same 5 minutes and outsmart the loop",
-        "style": "colorful 3D Roblox futuristic city scene, blocky teen friends"
+        "genre": "two friends stuck repeating the exact same 5 minutes who have to outsmart the loop together",
+        "style": "colorful 3D Roblox futuristic city screenshot, expressive blocky teen avatars, glowing holograms"
     }
 ]
 
@@ -65,7 +65,7 @@ def evolve_if_needed(youtube, evo):
         {
             "name": f"{winners[i%2]['name']} V{evo['round']+1}-{i+1}",
             "mood": winners[i%2].get("mood", "upbeat"),
-            "genre": winners[i%2]["genre"] + " with an even bigger twist ending",
+            "genre": winners[i%2]["genre"] + " with an even bigger plot twist ending",
             "style": winners[i%2]["style"]
         }
         for i in range(3)
@@ -78,16 +78,20 @@ def evolve_if_needed(youtube, evo):
 def generate_story(niche):
     past = open(HISTORY_FILE, "r", encoding="utf-8").read()[-2000:] if os.path.exists(HISTORY_FILE) else ""
     prompt = (
-        f"Write a tight, engaging 5-scene YouTube Short story in this genre: {niche['genre']}. "
-        "Keep every sentence connected to one clear story from start to finish. "
-        "For each scene, write a super literal 8-word 'visual' describing the exact object/action in that sentence so the picture matches the words 100%. "
+        f"Write a gripping 8-beat YouTube Short story about {niche['genre']}. "
+        "CRITICAL RULE: Do NOT have a narrator describe what characters are physically doing (never say 'he walked to the door' or 'she looked shocked'). "
+        "Only use 'narrator' for 1 brief backstory hook at the start; all other beats MUST be natural spoken dialogue ('char1' and 'char2') that advances the plot! "
+        "For every beat, give TWO distinct camera shots ('shot1' wide action shot, 'shot2' dramatic close-up reaction) so the visuals change rapidly. "
         f"Do NOT repeat past titles: {past}\n"
-        'Return ONLY valid JSON: {"title": "Catchy title under 55 chars", "scenes": ['
-        '{"narration": "Hook introducing the friends and place (13 words max).", "visual": "three blocky teen friends standing outside wooden cabin"},'
-        '{"narration": "The rule, challenge, or mystery they find (13 words max).", "visual": "blocky teen holding yellow warning paper note"},'
-        '{"narration": "One friend ignores it and does the exact forbidden action (13 words max).", "visual": "blocky boy opening glowing red basement door"},'
-        '{"narration": "The immediate consequence hits the group (13 words max).", "visual": "blocky friends looking shocked at giant glowing portal"},'
-        '{"narration": "Shocking final plot twist ending (13 words max).", "visual": "close up of shocked blocky teen face in dramatic light"}'
+        'Return ONLY valid JSON: {"title": "Catchy title under 55 chars", "beats": ['
+        '{"speaker": "narrator", "line": "Brief backstory hook (14 words max).", "shot1": "wide shot of friends arriving at location", "shot2": "medium shot of friends looking around"},'
+        '{"speaker": "char1", "line": "Character 1 speaks naturally (14 words max).", "shot1": "blocky teen pointing at warning note", "shot2": "close up of yellow warning note"},'
+        '{"speaker": "char2", "line": "Character 2 replies or argues (14 words max).", "shot1": "second blocky teen shaking head in worry", "shot2": "close up of worried blocky teen face"},'
+        '{"speaker": "char1", "line": "Character 1 makes a bold decision (14 words max).", "shot1": "reckless blocky teen opening forbidden door", "shot2": "close up of hand turning glowing handle"},'
+        '{"speaker": "char2", "line": "Character 2 reacts as things go wrong (14 words max).", "shot1": "wide shot of room lighting up dramatically", "shot2": "close up of shocked blocky teen gasping"},'
+        '{"speaker": "char1", "line": "Escalating tension dialogue (14 words max).", "shot1": "two blocky friends backing away together", "shot2": "close up of mysterious shadow or portal"},'
+        '{"speaker": "char2", "line": "The big realization or clue (14 words max).", "shot1": "blocky teen spotting hidden object on floor", "shot2": "close up of glowing clue"},'
+        '{"speaker": "char1", "line": "Shocking final twist punchline (14 words max).", "shot1": "wide dramatic finale shot of friends", "shot2": "intense close up of final twist reaction"}'
         ']}'
     )
     text_url = "https://text." + "pollinations" + ".ai/"
@@ -96,7 +100,7 @@ def generate_story(niche):
             resp = requests.post(text_url, json={"messages": [{"role": "user", "content": prompt}], "model": "openai", "jsonMode": True}, timeout=60)
             raw = resp.text.strip().replace("```json", "").replace("```", "").strip()
             data = json.loads(raw)
-            if "title" in data and len(data.get("scenes", [])) >= 4:
+            if "title" in data and len(data.get("beats", [])) >= 6:
                 with open(HISTORY_FILE, "a", encoding="utf-8") as f:
                     f.write(data["title"] + "\n")
                 return data
@@ -107,11 +111,14 @@ def generate_story(niche):
         f.write(fallback_title + "\n")
     return {
         "title": fallback_title,
-        "scenes": [
-            {"narration": "Jake and Maya took the 2 AM shift at an empty roadside diner.", "visual": "two blocky teen friends behind neon diner counter at night"},
-            {"narration": "Their boss left one rule: never serve anyone wearing a red coat.", "visual": "yellow sticky note taped to diner cash register"},
-            {"narration": "At 3 AM, a tall man in red walked in, and Jake poured him coffee.", "visual": "blocky boy pouring coffee for tall figure in red coat"},
-            {"narration": "Every light shattered and the front doors slammed locked by themselves.", "visual": "two blocky friends ducking behind counter under red lights"},
-            {"narration": "By morning, two brand new red coats were hanging by the door.", "visual": "two red coats hanging on hooks inside empty diner"}
+        "beats": [
+            {"speaker": "narrator", "line": "Last summer, our boss left one strict rule for the midnight diner shift.", "shot1": "wide shot of neon roadside diner at night", "shot2": "two blocky teen friends behind diner counter"},
+            {"speaker": "char1", "line": "Seriously Maya? Never serve anyone wearing a red coat? That sounds fake.", "shot1": "blocky boy holding yellow sticky note", "shot2": "close up of yellow note on cash register"},
+            {"speaker": "char2", "line": "Jake, don't mess around. Look outside the window right now!", "shot1": "blocky girl pointing toward foggy diner window", "shot2": "tall mysterious figure in red coat outside"},
+            {"speaker": "char1", "line": "Relax, he's just freezing. Hey man, come in and grab a coffee!", "shot1": "blocky boy waving toward front door", "shot2": "close up of blocky boy smiling confidently"},
+            {"speaker": "char2", "line": "Jake stop! His eyes aren't blinking and the doors just locked!", "shot1": "tall figure in red coat standing inside doorway", "shot2": "close up of terrified blocky girl"},
+            {"speaker": "char1", "line": "Wait... why are there two extra red coats hanging behind you?", "shot1": "two red coats hanging on wall hooks", "shot2": "close up of shocked blocky boy"},
+            {"speaker": "char2", "line": "The previous night shift didn't quit—they never left!", "shot1": "two blocky friends backing behind counter in red light", "shot2": "close up of panicked blocky friends"},
+            {"speaker": "char1", "line": "And I just poured him the last cup.", "shot1": "wide shot of empty diner under red emergency lights", "shot2": "dramatic close up of steaming coffee cup"}
         ]
     }
