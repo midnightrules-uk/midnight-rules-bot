@@ -1,9 +1,10 @@
-import os, io, json, time, random, shutil, asyncio, urllib.parse, requests, edge_tts
+import os, io, json, time, random, asyncio, urllib.parse, requests, edge_tts
 from gtts import gTTS
 from PIL import Image, ImageDraw, ImageFont
 from moviepy import ImageClip, AudioFileClip, CompositeVideoClip, CompositeAudioClip, concatenate_videoclips, afx
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from googleapiclient.errors import HttpError
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
 from story import load_evolution, save_evolution, evolve_if_needed, generate_story
@@ -20,33 +21,6 @@ def get_youtube_service():
         creds.refresh(Request())
     return build("youtube", "v3", credentials=creds)
 
-def fetch_horde_fast(prompt, out_path):
-    horde_base = "https://stablehorde." + "net/api/v2/generate"
-    headers = {"apikey": "0000000000", "Client-Agent": "AutoShorts:1.0:bot"}
-    payload = {
-        "prompt": prompt,
-        "params": {"width": 512, "height": 896, "steps": 16, "cfg_scale": 7.0},
-        "nsfw": False,
-        "r2": True
-    }
-    try:
-        r = requests.post(f"{horde_base}/async", headers=headers, json=payload, timeout=20)
-        if r.status_code == 202:
-            job_id = r.json()["id"]
-            for _ in range(25):
-                time.sleep(3)
-                chk = requests.get(f"{horde_base}/check/{job_id}", headers=headers, timeout=15).json()
-                if chk.get("done"):
-                    st = requests.get(f"{horde_base}/status/{job_id}", headers=headers, timeout=20).json()
-                    gens = st.get("generations", [])
-                    if gens and gens[0].get("img"):
-                        img_data = requests.get(gens[0]["img"], timeout=30).content
-                        Image.open(io.BytesIO(img_data)).convert("RGB").resize((1080, 1920)).save(out_path)
-                        return True
-    except Exception:
-        pass
-    return False
-
 def fetch_image(prompt, out_path, prev_path):
     encoded = urllib.parse.quote(prompt)
     base_url = "https://image." + "pollinations" + ".ai/prompt/"
@@ -58,12 +32,10 @@ def fetch_image(prompt, out_path, prev_path):
                 return
         except Exception:
             time.sleep(2)
-    if fetch_horde_fast(prompt, out_path):
-        return
     if prev_path and os.path.exists(prev_path):
         img = Image.open(prev_path).convert("RGB")
         w, h = img.size
-        img.crop((80, 140, w - 80, h - 140)).resize((1080, 1920)).save(out_path)
+        img.crop((90, 160, w - 90, h - 160)).resize((1080, 1920)).save(out_path)
         return
     img = Image.new("RGB", (1080, 1920), (35, 85, 190))
     draw = ImageDraw.Draw(img)
@@ -74,9 +46,16 @@ def fetch_image(prompt, out_path, prev_path):
 async def _edge_save(text, voice, rate, out_path):
     await edge_tts.Communicate(text, voice, rate=rate).save(out_path)
 
-def make_tts(text, mood, out_path):
-    voice = "en-US-ChristopherNeural" if mood == "horror" else "en-US-GuyNeural"
-    rate = "+4%" if mood == "horror" else "+12%"
+def make_tts(text, speaker, mood, out_path):
+    if speaker == "narrator":
+        voice = "en-US-ChristopherNeural" if mood == "horror" else "en-US-AndrewNeural"
+        rate = "+4%" if mood == "horror" else "+10%"
+    elif speaker == "char2":
+        voice = "en-US-AvaNeural"
+        rate = "+10%"
+    else:
+        voice = "en-US-BrianNeural"
+        rate = "+10%"
     for attempt in range(3):
         try:
             asyncio.run(_edge_save(text, voice, rate, out_path))
@@ -84,9 +63,10 @@ def make_tts(text, mood, out_path):
                 return
         except Exception:
             time.sleep(3 + attempt * 2)
-    gTTS(text=text, lang="en", tld="com").save(out_path)
+    tld = "co.uk" if speaker == "char2" else "com"
+    gTTS(text=text, lang="en", tld=tld).save(out_path)
 
-def make_caption(text, out_path):
+def make_caption(text, speaker, out_path):
     img = Image.new("RGBA", (1080, 520), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     try:
@@ -103,30 +83,47 @@ def make_caption(text, out_path):
     if line:
         lines.append(" ".join(line))
     y = 30
-    for i, l in enumerate(lines):
+    color = "#FF77CC" if speaker == "char2" else ("#55CCFF" if speaker == "char1" else "#FFE600")
+    for l in lines:
         bbox = draw.textbbox((0, 0), l, font=font)
         x = (1080 - (bbox[2] - bbox[0])) // 2
-        draw.text((x, y), l, font=font, fill="#FFE600" if i == len(lines)-1 else "white", stroke_width=8, stroke_fill="black")
+        draw.text((x, y), l, font=font, fill=color, stroke_width=8, stroke_fill="black")
         y += 90
     img.save(out_path)
 
 def build_video(story, style, mood, video_path):
     clips, temps = [], []
     prev_img = None
-    for idx, s in enumerate(story["scenes"]):
-        ip, ap, cp = f"img_{idx}.jpg", f"aud_{idx}.mp3", f"cap_{idx}.png"
-        temps.extend([ip, ap, cp])
-        line = s.get("narration", "")
-        visual = s.get("visual", "blocky teen friends in dramatic scene")
-        fetch_image(f"{visual}, {style}, vertical 9:16", ip, prev_img)
-        prev_img = ip
-        make_tts(line, mood, ap)
-        make_caption(line, cp)
-        aud = AudioFileClip(ap)
-        dur = aud.duration + 0.15
-        bg = ImageClip(ip).resized((1080, 1920)).with_duration(dur).resized(lambda t: 1.0 + 0.10 * (t / dur))
-        cap = ImageClip(cp).with_duration(dur).with_position(("center", 1160))
-        clips.append(CompositeVideoClip([bg, cap], size=(1080, 1920)).with_audio(aud))
+    for idx, b in enumerate(story["beats"]):
+        img1, img2 = f"img_{idx}_a.jpg", f"img_{idx}_b.jpg"
+        aud_p, cap_p = f"aud_{idx}.mp3", f"cap_{idx}.png"
+        temps.extend([img1, img2, aud_p, cap_p])
+
+        speaker = b.get("speaker", "char1")
+        line = b.get("line", "")
+        shot1 = b.get("shot1", "wide shot of blocky teen friends")
+        shot2 = b.get("shot2", "close up of blocky teen reacting")
+
+        fetch_image(f"{shot1}, {style}, vertical 9:16", img1, prev_img)
+        prev_img = img1
+        fetch_image(f"{shot2}, {style}, vertical 9:16", img2, prev_img)
+        prev_img = img2
+
+        make_tts(line, speaker, mood, aud_p)
+        make_caption(line, speaker, cap_p)
+
+        aud = AudioFileClip(aud_p)
+        total_dur = aud.duration + 0.12
+        half_dur = total_dur / 2.0
+
+        bg1 = ImageClip(img1).resized((1080, 1920)).with_duration(half_dur).resized(lambda t, d=half_dur: 1.0 + 0.08 * (t / d))
+        bg2 = ImageClip(img2).resized((1080, 1920)).with_duration(half_dur).resized(lambda t, d=half_dur: 1.08 - 0.08 * (t / d))
+        bg_seq = concatenate_videoclips([bg1, bg2], method="compose")
+
+        cap = ImageClip(cap_p).with_duration(total_dur).with_position(("center", 1160))
+        comp = CompositeVideoClip([bg_seq, cap], size=(1080, 1920)).with_audio(aud)
+        clips.append(comp)
+
     final = concatenate_videoclips(clips, method="compose")
     if mood == "horror" and os.path.exists(RAIN_FILE):
         rain = AudioFileClip(RAIN_FILE).with_effects([afx.AudioLoop(duration=final.duration), afx.MultiplyVolume(0.08)])
@@ -150,7 +147,7 @@ if __name__ == "__main__":
     body = {
         "snippet": {
             "title": clean_title,
-            "description": f"What would you have done? ({niche['name']}) #shorts #roblox #storytime #plottwist",
+            "description": f"What would you do? ({niche['name']}) #shorts #roblox #storytime #plottwist",
             "tags": ["shorts", "roblox", "storytime", "plottwist", "gaming"],
             "categoryId": "24"
         },
@@ -160,7 +157,13 @@ if __name__ == "__main__":
             "containsSyntheticMedia": True
         }
     }
-    res = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload("final_short.mp4", chunksize=-1, resumable=True, mimetype="video/mp4")).execute()
-    evo["videos"].append({"id": res["id"], "niche": niche["name"], "title": story["title"]})
-    save_evolution(evo)
-    print(f"Uploaded! ID: {res['id']} | Niche: {niche['name']}")
+    try:
+        res = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload("final_short.mp4", chunksize=-1, resumable=True, mimetype="video/mp4")).execute()
+        evo["videos"].append({"id": res["id"], "niche": niche["name"], "title": story["title"]})
+        save_evolution(evo)
+        print(f"Uploaded! ID: {res['id']} | Niche: {niche['name']}")
+    except HttpError as e:
+        if "uploadLimitExceeded" in str(e):
+            print("YouTube daily upload limit reached—will upload automatically on the next scheduled run.")
+        else:
+            raise
